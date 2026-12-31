@@ -80,6 +80,18 @@
   .parcelas strong{display:block;color:var(--navy);font-size:1.02rem}
   footer{text-align:center;color:var(--muted);font-size:.82rem;padding:0 20px 34px;max-width:600px;margin:0 auto}
   footer strong{color:var(--navy)}
+  .modos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+  .modos button{padding:16px 8px;border-radius:16px;border:2px solid var(--navy);background:#fff;color:var(--navy);font-weight:800;font-size:1rem;cursor:pointer}
+  .modos button small{display:block;font-weight:500;font-size:.8rem;color:var(--muted);margin-top:2px}
+  .modos button.ativo{background:var(--navy);color:#fff}
+  .modos button.ativo small{color:#cfe3d4}
+  .frete-auto{background:#eef6f0;border:1px solid #d5e8da;border-radius:14px;padding:14px 16px;margin-top:14px;font-size:.95rem}
+  .frete-auto strong{color:var(--navy)}
+  .frete-auto .valor{font-size:1.4rem;font-weight:900;color:var(--green)}
+  select{width:100%;padding:14px;border:2px solid var(--line);border-radius:14px;font-size:1.05rem;font-weight:700;color:var(--text);background:#fbfdfc}
+  .detalhe{display:none}
+  body.modo-detalhado .detalhe{display:block}
+  .nota-tabela{font-size:.84rem;color:var(--muted);margin-top:10px}
 </style>
 </head>
 <body>
@@ -97,9 +109,14 @@
 </header>
 
 <main>
+  <div class="modos" role="tablist">
+    <button id="btnRapido" class="ativo" type="button">Cálculo rápido<small>preço, custo e peso</small></button>
+    <button id="btnDetalhado" type="button">Cálculo detalhado<small>todos os custos abertos</small></button>
+  </div>
+
   <section class="card">
     <p class="pergunta">Quanto sobra na sua venda?</p>
-    <p class="ajuda">Preencha só 3 números. O resultado aparece na hora, sem apertar botão nenhum.</p>
+    <p class="ajuda" id="ajudaModo">Preencha só 3 números. O frete sai automático da tabela do Mercado Livre e o resultado aparece na hora.</p>
 
     <label for="preco">1. Por quanto você vende? <small>(preço do anúncio)</small></label>
     <div class="campo"><span>R$</span><input id="preco" type="number" inputmode="decimal" min="0" step="0.01" value="99.90"></div>
@@ -107,8 +124,11 @@
     <label for="custo">2. Quanto o produto custa para você? <small>(preço do fornecedor)</small></label>
     <div class="campo"><span>R$</span><input id="custo" type="number" inputmode="decimal" min="0" step="0.01" value="45.00"></div>
 
-    <label for="frete">3. Quanto do frete sai do seu bolso? <small>(se o cliente paga tudo, deixe 0)</small></label>
-    <div class="campo"><span>R$</span><input id="frete" type="number" inputmode="decimal" min="0" step="0.01" value="18.00"></div>
+    <label for="peso">3. Quanto pesa o pacote? <small>(produto já embalado, em kg)</small></label>
+    <div class="campo"><span>kg</span><input id="peso" type="number" inputmode="decimal" min="0" step="0.1" value="1"></div>
+
+    <div class="frete-auto" id="freteAuto"></div>
+    <p class="nota-tabela">Frete pela tabela geral do Mercado Livre, reputação verde, dezembro de 2026 (Full, Coleta e Agência). O peso que conta é o maior entre a balança e o peso cubado da caixa (altura × largura × profundidade em cm ÷ 6.000). Algumas categorias, como alimento para animais, livros e usados, têm tabela própria: confira no detalhe da sua venda. No cálculo detalhado você pode trocar a reputação ou digitar o frete na mão.</p>
   </section>
 
   <section class="card">
@@ -125,29 +145,37 @@
     </div>
   </section>
 
-  <section class="card">
-    <details>
-      <summary>Ajustes da conta (opcional)</summary>
-      <p class="ajuda">Já deixamos os valores mais comuns preenchidos. Mexa só se os seus forem diferentes. Todos são calculados sobre o preço de venda.</p>
+  <section class="card detalhe">
+    <p class="pergunta">Ajustes da conta</p>
+    <p class="ajuda">Já deixamos os valores mais comuns preenchidos. Mexa só se os seus forem diferentes. Os percentuais são calculados sobre o preço de venda.</p>
 
-      <label for="tarifa">Tarifa do Mercado Livre <small>(comissão da sua categoria)</small></label>
-      <div class="campo"><span>%</span><input id="tarifa" type="number" inputmode="decimal" min="0" step="0.1" value="14"></div>
+    <label for="reputacao">Cor da sua reputação <small>(muda o frete da tabela)</small></label>
+    <select id="reputacao">
+      <option value="verde" selected>Verde / MercadoLíder / sem reputação</option>
+      <option value="amarela">Amarela</option>
+      <option value="laranja">Laranja ou vermelha</option>
+    </select>
 
-      <label for="imposto">Imposto <small>(sua alíquota)</small></label>
-      <div class="campo"><span>%</span><input id="imposto" type="number" inputmode="decimal" min="0" step="0.1" value="6"></div>
+    <label for="freteManual">Frete digitado na mão <small>(opcional: se preencher, substitui o automático)</small></label>
+    <div class="campo"><span>R$</span><input id="freteManual" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Deixe vazio para usar a tabela"></div>
 
-      <label for="fixo">Custo fixo <small>(embalagem, operação, estrutura)</small></label>
-      <div class="campo"><span>%</span><input id="fixo" type="number" inputmode="decimal" min="0" step="0.1" value="5"></div>
+    <label for="tarifa">Tarifa do Mercado Livre <small>(comissão da sua categoria)</small></label>
+    <div class="campo"><span>%</span><input id="tarifa" type="number" inputmode="decimal" min="0" step="0.1" value="14"></div>
 
-      <label for="tacos">Publicidade (TACOS) <small>(reserva para anúncios pagos)</small></label>
-      <div class="campo"><span>%</span><input id="tacos" type="number" inputmode="decimal" min="0" step="0.1" value="8"></div>
+    <label for="imposto">Imposto <small>(sua alíquota)</small></label>
+    <div class="campo"><span>%</span><input id="imposto" type="number" inputmode="decimal" min="0" step="0.1" value="6"></div>
 
-      <label for="margem">Quanto você quer que sobre <small>(margem desejada)</small></label>
-      <div class="campo"><span>%</span><input id="margem" type="number" inputmode="decimal" min="0" step="0.1" value="15"></div>
-    </details>
+    <label for="fixo">Custo fixo <small>(embalagem, operação, estrutura)</small></label>
+    <div class="campo"><span>%</span><input id="fixo" type="number" inputmode="decimal" min="0" step="0.1" value="5"></div>
+
+    <label for="tacos">Publicidade (TACOS) <small>(reserva para anúncios pagos)</small></label>
+    <div class="campo"><span>%</span><input id="tacos" type="number" inputmode="decimal" min="0" step="0.1" value="8"></div>
+
+    <label for="margem">Quanto você quer que sobre <small>(margem desejada)</small></label>
+    <div class="campo"><span>%</span><input id="margem" type="number" inputmode="decimal" min="0" step="0.1" value="15"></div>
   </section>
 
-  <section class="card">
+  <section class="card detalhe">
     <p class="pergunta">Para onde vai cada real?</p>
     <p class="ajuda">A conta aberta, custo por custo, para você conferir sem mistério.</p>
     <table>
@@ -224,7 +252,7 @@
 
 <script>
 (function(){
-  var ids = ["preco","custo","frete","tarifa","imposto","fixo","tacos","margem","meta","precoFinal","desconto","diasUso"];
+  var ids = ["preco","custo","peso","freteManual","tarifa","imposto","fixo","tacos","margem","meta","precoFinal","desconto","diasUso"];
   var el = {};
   ids.forEach(function(id){ el[id] = document.getElementById(id); });
 
@@ -235,8 +263,92 @@
   function brl(v){ return v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}); }
   function pct(v){ return v.toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1}) + "%"; }
 
+
+  // Tabela de custo de envio do Mercado Livre, dezembro de 2026.
+  // Colunas: faixas de preço até 18,99 | 19-48,99 | 49-78,99 | 79-99,99 | 100-119,99 | 120-149,99 | 150-199,99 | a partir de 200
+  var limitesPeso = [0.3,0.5,1,1.5,2,3,4,5,6,7,8,9,10,11,13,15,17,20,25,30,40,50,60,70,80,90,100,125,150,Infinity];
+  var rotulosPeso = ["até 0,3 kg","0,3 a 0,5 kg","0,5 a 1 kg","1 a 1,5 kg","1,5 a 2 kg","2 a 3 kg","3 a 4 kg","4 a 5 kg","5 a 6 kg","6 a 7 kg","7 a 8 kg","8 a 9 kg","9 a 10 kg","10 a 11 kg","11 a 13 kg","13 a 15 kg","15 a 17 kg","17 a 20 kg","20 a 25 kg","25 a 30 kg","30 a 40 kg","40 a 50 kg","50 a 60 kg","60 a 70 kg","70 a 80 kg","80 a 90 kg","90 a 100 kg","100 a 125 kg","125 a 150 kg","mais de 150 kg"];
+  var tabelas = {
+    verde: [
+      [5.65,6.85,8.15,12.95,14.95,16.95,19.05,21.65],[5.95,6.95,8.25,13.85,16.15,18.15,20.45,23.25],
+      [6.05,7.15,8.45,14.45,16.85,19.05,21.35,24.45],[6.15,7.35,8.65,14.75,17.15,19.45,21.75,25.45],
+      [6.25,7.45,8.75,15.05,17.65,19.85,22.25,25.55],[6.35,8.65,9.15,16.45,19.15,21.65,24.35,27.05],
+      [6.45,8.75,9.75,17.85,20.75,23.35,26.35,29.25],[6.55,8.85,10.25,19.75,22.85,26.05,29.25,32.45],
+      [6.65,8.95,10.35,25.95,29.15,33.35,36.45,40.85],[6.75,9.05,10.45,27.55,31.65,36.75,40.85,45.25],
+      [6.85,9.25,10.55,29.45,34.35,39.25,44.15,49.35],[6.95,9.35,10.65,30.25,35.25,40.35,45.35,50.75],
+      [7.05,9.45,10.85,38.25,45.05,51.95,58.75,65.85],[7.05,9.65,11.05,41.65,48.55,55.45,62.35,69.35],
+      [7.15,10.05,11.45,42.55,49.75,56.85,63.85,70.95],[7.25,10.25,11.65,45.55,52.95,60.55,68.15,75.65],
+      [7.35,10.45,11.85,48.95,56.55,64.05,71.35,79.35],[7.45,10.65,12.05,55.15,64.35,73.55,82.75,91.95],
+      [7.65,11.05,12.25,64.55,75.75,85.45,96.25,106.85],[7.75,11.25,12.45,66.45,76.05,86.25,97.15,107.85],
+      [7.85,11.45,12.65,68.35,79.65,89.75,100.05,107.95],[7.95,11.65,12.85,70.95,81.85,92.85,103.45,111.65],
+      [8.05,11.85,13.05,75.55,87.25,99.05,110.25,119.05],[8.15,12.05,13.25,80.95,93.75,105.95,118.05,127.45],
+      [8.25,12.25,13.45,84.65,97.95,110.75,123.35,133.15],[8.35,12.45,13.65,94.05,108.35,122.95,136.95,147.85],
+      [8.45,12.65,13.85,107.45,124.85,140.45,156.45,168.85],[8.55,12.85,14.05,120.15,138.95,156.95,174.85,188.85],
+      [8.65,12.85,14.25,127.45,147.05,166.55,185.55,200.35],[8.75,12.85,14.45,167.05,193.35,218.45,243.45,262.85]
+    ],
+    amarela: [
+      [6.46,7.83,9.31,15.54,17.94,20.34,22.86,25.98],[6.80,7.94,9.43,16.62,19.38,21.78,24.54,27.90],
+      [6.91,8.17,9.66,17.34,20.22,22.86,25.62,29.34],[7.03,8.40,9.89,17.70,20.58,23.34,26.10,30.54],
+      [7.14,8.51,10.00,18.06,21.18,23.82,26.70,30.66],[7.26,9.89,10.46,19.74,22.98,25.98,29.22,32.46],
+      [7.37,10.00,11.14,21.42,24.90,28.02,31.62,35.10],[7.49,10.11,11.71,23.70,27.42,31.26,35.10,38.94],
+      [7.60,10.23,11.83,31.14,34.98,40.02,43.74,49.02],[7.71,10.34,11.94,33.06,37.98,44.10,49.02,54.30],
+      [7.83,10.57,12.06,35.34,41.22,47.10,52.98,59.22],[7.94,10.69,12.17,36.30,42.30,48.42,54.42,60.90],
+      [8.06,10.80,12.40,45.90,54.06,62.34,70.50,79.02],[8.06,11.03,12.63,49.98,58.26,66.54,74.82,83.22],
+      [8.17,11.49,13.09,51.06,59.70,68.22,76.62,85.14],[8.29,11.71,13.31,54.66,63.54,72.66,81.78,90.78],
+      [8.40,11.94,13.54,58.74,67.86,76.86,85.62,95.22],[8.51,12.17,13.77,66.18,77.22,88.26,99.30,110.34],
+      [8.74,12.63,14.00,77.46,90.90,102.54,115.50,128.22],[8.86,12.86,14.23,79.74,91.26,103.50,116.58,129.42],
+      [8.97,13.09,14.46,82.02,95.58,107.70,120.06,129.54],[9.09,13.31,14.69,85.14,98.22,111.42,124.14,133.98],
+      [9.20,13.54,14.91,90.66,104.70,118.86,132.30,142.86],[9.31,13.77,15.14,97.14,112.50,127.14,141.66,152.94],
+      [9.43,14.00,15.37,101.58,117.54,132.90,148.02,159.78],[9.54,14.23,15.60,112.86,130.02,147.54,164.34,177.42],
+      [9.66,14.46,15.83,128.94,149.82,168.54,187.74,202.62],[9.77,14.69,16.06,144.18,166.74,188.34,209.82,226.62],
+      [9.89,14.69,16.29,152.94,176.46,199.86,222.66,240.42],[10.00,14.69,16.51,200.46,232.02,262.14,292.14,315.42]
+    ],
+    laranja: [
+      [8.07,9.79,11.64,25.90,29.90,33.90,38.10,43.30],[8.50,9.93,11.79,27.70,32.30,36.30,40.90,46.50],
+      [8.64,10.21,12.07,28.90,33.70,38.10,42.70,48.90],[8.79,10.50,12.36,29.50,34.30,38.90,43.50,50.90],
+      [8.93,10.64,12.50,30.10,35.30,39.70,44.50,51.10],[9.07,12.36,13.07,32.90,38.30,43.30,48.70,54.10],
+      [9.21,12.50,13.93,35.70,41.50,46.70,52.70,58.50],[9.36,12.64,14.64,39.50,45.70,52.10,58.50,64.90],
+      [9.50,12.79,14.79,51.90,58.30,66.70,72.90,81.70],[9.64,12.93,14.93,55.10,63.30,73.50,81.70,90.50],
+      [9.79,13.21,15.07,58.90,68.70,78.50,88.30,98.70],[9.93,13.36,15.21,60.50,70.50,80.70,90.70,101.50],
+      [10.07,13.50,15.50,76.50,90.10,103.90,117.50,131.70],[10.07,13.79,15.79,83.30,97.10,110.90,124.70,138.70],
+      [10.21,14.36,16.36,85.10,99.50,113.70,127.70,141.90],[10.36,14.64,16.64,91.10,105.90,121.10,136.30,151.30],
+      [10.50,14.93,16.93,97.90,113.10,128.10,142.70,158.70],[10.64,15.21,17.21,110.30,128.70,147.10,165.50,183.90],
+      [10.93,15.79,17.50,129.10,151.50,170.90,192.50,213.70],[11.07,16.07,17.79,132.90,152.10,172.50,194.30,215.70],
+      [11.21,16.36,18.07,136.70,159.30,179.50,200.10,215.90],[11.36,16.64,18.36,141.90,163.70,185.70,206.90,223.30],
+      [11.50,16.93,18.64,151.10,174.50,198.10,220.50,238.10],[11.64,17.21,18.93,161.90,187.50,211.90,236.10,254.90],
+      [11.79,17.50,19.21,169.30,195.90,221.50,246.70,266.30],[11.93,17.79,19.50,188.10,216.70,245.90,273.90,295.70],
+      [12.07,18.07,19.79,214.90,240.30,277.90,313.90,337.70],[12.21,18.36,20.07,240.30,277.90,313.90,349.70,377.70],
+      [12.36,18.36,20.36,254.90,294.10,333.10,371.10,400.70],[12.50,18.36,20.64,334.10,386.70,436.90,486.90,525.70]
+    ]
+  };
+  var rotulosPreco = ["até R$ 18,99","R$ 19 a R$ 48,99","R$ 49 a R$ 78,99","R$ 79 a R$ 99,99","R$ 100 a R$ 119,99","R$ 120 a R$ 149,99","R$ 150 a R$ 199,99","a partir de R$ 200"];
+  function faixaPreco(preco){
+    if (preco < 19) return 0; if (preco < 49) return 1; if (preco < 79) return 2;
+    if (preco < 100) return 3; if (preco < 120) return 4; if (preco < 150) return 5;
+    if (preco < 200) return 6; return 7;
+  }
+  function faixaPeso(peso){
+    for (var i = 0; i < limitesPeso.length; i++) if (peso <= limitesPeso[i]) return i;
+    return limitesPeso.length - 1;
+  }
+  function freteTabela(preco, peso, reputacao){
+    var valor = tabelas[reputacao][faixaPeso(peso)][faixaPreco(preco)];
+    if (preco > 0 && preco < 19) valor = Math.min(valor, preco / 2);
+    return valor;
+  }
+
   function calcular(){
-    var preco = num("preco"), custo = num("custo"), frete = num("frete");
+    var preco = num("preco"), custo = num("custo"), peso = num("peso");
+    var reputacao = document.getElementById("reputacao").value;
+    var freteManualTxt = String(el.freteManual.value).trim();
+    var freteAuto = freteTabela(preco, peso, reputacao);
+    var frete = freteManualTxt === "" ? freteAuto : num("freteManual");
+    var rotuloRep = reputacao === "verde" ? "reputação verde" : (reputacao === "amarela" ? "reputação amarela" : "reputação laranja/vermelha");
+    document.getElementById("freteAuto").innerHTML =
+      "Frete que sai do seu bolso: <span class=\"valor\">" + brl(frete) + "</span><br>" +
+      (freteManualTxt === ""
+        ? "Pela tabela do Mercado Livre: pacote de <strong>" + rotulosPeso[faixaPeso(peso)] + "</strong>, preço na faixa de <strong>" + rotulosPreco[faixaPreco(preco)] + "</strong>, " + rotuloRep + "."
+        : "Valor digitado na mão no cálculo detalhado, substituindo os <strong>" + brl(freteAuto) + "</strong> da tabela (" + rotulosPeso[faixaPeso(peso)] + ", " + rotulosPreco[faixaPreco(preco)] + ", " + rotuloRep + ").");
     var tarifaP = num("tarifa"), impostoP = num("imposto"), fixoP = num("fixo");
     var tacosP = num("tacos"), margemP = num("margem");
 
@@ -280,7 +392,7 @@
     if (divisorIdeal > 0) {
       idealEl.textContent = brl(precoIdeal);
       idealNota.textContent = "Anunciando por esse preço, sobram " + pct(margemP) +
-        " por venda. Abaixo de " + brl(precoMin) + " você começa a perder dinheiro.";
+        " por venda, mantendo o frete atual. Se o preço ideal mudar de faixa na tabela, o frete muda junto: confira digitando esse preço lá em cima. Abaixo de " + brl(precoMin) + " você começa a perder dinheiro.";
     } else {
       idealEl.textContent = "—";
       idealNota.textContent = "Os percentuais dos ajustes somam 100% ou mais: nenhum preço fecha essa conta. Reveja os ajustes.";
@@ -289,7 +401,7 @@
     var linhas = [
       ["Você vende por", preco, true],
       ["Custo do produto", -custo],
-      ["Frete do seu bolso", -frete],
+      ["Frete do seu bolso (tabela ML)", -frete],
       ["Tarifa do Mercado Livre (" + pct(tarifaP) + ")", -tarifa],
       ["Imposto (" + pct(impostoP) + ")", -imposto],
       ["Custo fixo (" + pct(fixoP) + ")", -fixo],
@@ -379,6 +491,18 @@
   atualizarBusca();
 
   ids.forEach(function(id){ el[id].addEventListener("input", calcular); });
+  document.getElementById("reputacao").addEventListener("change", calcular);
+  var btnRapido = document.getElementById("btnRapido"), btnDetalhado = document.getElementById("btnDetalhado");
+  function modo(detalhado){
+    document.body.className = detalhado ? "modo-detalhado" : "";
+    btnRapido.className = detalhado ? "" : "ativo";
+    btnDetalhado.className = detalhado ? "ativo" : "";
+    document.getElementById("ajudaModo").textContent = detalhado
+      ? "Todos os custos abertos e editáveis: reputação, frete, tarifa, imposto, custo fixo, publicidade e margem desejada."
+      : "Preencha só 3 números. O frete sai automático da tabela do Mercado Livre e o resultado aparece na hora.";
+  }
+  btnRapido.addEventListener("click", function(){ modo(false); });
+  btnDetalhado.addEventListener("click", function(){ modo(true); });
   calcular();
 })();
 </script>
