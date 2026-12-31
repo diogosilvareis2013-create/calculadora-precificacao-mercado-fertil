@@ -66,6 +66,18 @@
   .sites a:active{background:#eef6f0}
   .sites a.desativado{opacity:.45}
   .busca .nota{font-size:.86rem;color:var(--muted);margin-top:12px}
+  .ferramentas h2{font-size:1.25rem;color:var(--navy);margin-bottom:4px}
+  .ferramenta{border-top:1px solid var(--line);padding:18px 0 4px;margin-top:18px}
+  .ferramenta:first-of-type{border-top:none;margin-top:6px;padding-top:6px}
+  .ferramenta h3{font-size:1.05rem;color:var(--navy);margin-bottom:2px}
+  .ferramenta .ajuda{margin-bottom:10px}
+  .saida{background:#eef6f0;border:1px solid #d5e8da;border-radius:14px;padding:14px 16px;margin-top:14px;font-size:.98rem}
+  .saida strong{color:var(--navy)}
+  .saida .grande{font-size:1.55rem;font-weight:900;color:var(--green);line-height:1.15}
+  .saida .alerta{color:var(--red);font-weight:700}
+  .parcelas{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
+  .parcelas div{background:#fbfdfc;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:.92rem}
+  .parcelas strong{display:block;color:var(--navy);font-size:1.02rem}
   footer{text-align:center;color:var(--muted);font-size:.82rem;padding:0 20px 34px;max-width:600px;margin:0 auto}
   footer strong{color:var(--navy)}
 </style>
@@ -160,6 +172,44 @@
     <p class="nota">A calculadora não coleta preços sozinha: ela só abre a pesquisa no site que você escolher. Confira preço, frete e reputação do vendedor lá, e traga o número para a conta acima.</p>
   </section>
 
+  <section class="card ferramentas">
+    <h2>Ferramentas rápidas do vendedor</h2>
+    <p class="ajuda">As contas que você faz toda semana, usando os números da calculadora acima. Mudou em cima, muda aqui na hora.</p>
+
+    <div class="ferramenta">
+      <h3>1. Quantas vendas para bater sua meta?</h3>
+      <p class="ajuda">Usa a sobra por venda calculada acima.</p>
+      <label for="meta">Quanto você quer lucrar por mês?</label>
+      <div class="campo"><span>R$</span><input id="meta" type="number" inputmode="decimal" min="0" step="50" value="1000"></div>
+      <div class="saida" id="saidaMeta"></div>
+    </div>
+
+    <div class="ferramenta">
+      <h3>2. Desconto sem perder o preço certo</h3>
+      <p class="ajuda">Você escolhe quanto quer receber e o desconto que quer mostrar. A gente calcula por quanto anunciar.</p>
+      <label for="precoFinal">Preço final que você quer receber</label>
+      <div class="campo"><span>R$</span><input id="precoFinal" type="number" inputmode="decimal" min="0" step="0.01" value="99.90"></div>
+      <label for="desconto">Desconto que você quer mostrar</label>
+      <div class="campo"><span>%</span><input id="desconto" type="number" inputmode="decimal" min="0" max="90" step="1" value="20"></div>
+      <div class="saida" id="saidaDesconto"></div>
+    </div>
+
+    <div class="ferramenta">
+      <h3>3. Quanto fica a parcela?</h3>
+      <p class="ajuda">A partir do preço de venda lá de cima, sem juros para o cliente.</p>
+      <div class="parcelas" id="parcelas"></div>
+      <p class="nota" style="font-size:.86rem;color:var(--muted);margin-top:12px">Confira no seu anúncio quantas parcelas sem juros a sua categoria e o seu plano liberam. Se houver custo de parcelamento para você, ele não está nesta conta.</p>
+    </div>
+
+    <div class="ferramenta">
+      <h3>4. Quanto custa por dia para o cliente?</h3>
+      <p class="ajuda">Para mostrar valor, não só preço: divida o preço pelos dias que o produto dura.</p>
+      <label for="diasUso">Quantos dias o produto dura?</label>
+      <div class="campo"><span>dias</span><input id="diasUso" type="number" inputmode="numeric" min="1" step="1" value="30" style="padding-left:64px"></div>
+      <div class="saida" id="saidaDia"></div>
+    </div>
+  </section>
+
   <section class="cta">
     <h2>A conta não fechou?</h2>
     <p>A gente auxilia você do zero: conta, anúncio e preço com margem de verdade. Faturamento não é lucro.</p>
@@ -174,7 +224,7 @@
 
 <script>
 (function(){
-  var ids = ["preco","custo","frete","tarifa","imposto","fixo","tacos","margem"];
+  var ids = ["preco","custo","frete","tarifa","imposto","fixo","tacos","margem","meta","precoFinal","desconto","diasUso"];
   var el = {};
   ids.forEach(function(id){ el[id] = document.getElementById(id); });
 
@@ -256,6 +306,52 @@
             (sobra < 0 ? " negativo" : "") + "\">" + brl(sobra) +
             "</td><td class=\"num\">" + pct(Math.abs(margemReal)) + "</td></tr>";
     document.getElementById("tabela").innerHTML = html;
+
+    // Ferramenta 1: vendas para bater a meta de lucro mensal
+    var meta = num("meta");
+    var saidaMeta = document.getElementById("saidaMeta");
+    if (meta <= 0) {
+      saidaMeta.innerHTML = "Digite sua meta de lucro do mês.";
+    } else if (sobra <= 0) {
+      saidaMeta.innerHTML = "<span class=\"alerta\">Com a sobra atual, nenhuma quantidade de vendas bate a meta.</span> Primeiro ajuste o preço ou o custo lá em cima.";
+    } else {
+      var vendasMes = Math.ceil(meta / sobra);
+      var vendasDia = vendasMes / 30;
+      saidaMeta.innerHTML = "<div class=\"grande\">" + vendasMes.toLocaleString("pt-BR") + " vendas por mês</div>" +
+        "Isso dá <strong>" + vendasDia.toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1}) +
+        " vendas por dia</strong>, sobrando " + brl(sobra) + " em cada uma, para lucrar " + brl(meta) + " no mês.";
+    }
+
+    // Ferramenta 2: preço de anúncio para o desconto cair no preço final desejado
+    var precoFinal = num("precoFinal"), descontoP = Math.min(num("desconto"), 90);
+    var saidaDesconto = document.getElementById("saidaDesconto");
+    if (precoFinal <= 0) {
+      saidaDesconto.innerHTML = "Digite o preço final que você quer receber.";
+    } else {
+      var precoAnuncio = precoFinal / (1 - descontoP / 100);
+      var comDescontoAtual = preco * (1 - descontoP / 100);
+      saidaDesconto.innerHTML = "<div class=\"grande\">Anuncie por " + brl(precoAnuncio) + "</div>" +
+        "Com <strong>" + pct(descontoP) + " de desconto</strong>, o cliente paga <strong>" + brl(precoFinal) +
+        "</strong> e vê que economizou " + brl(precoAnuncio - precoFinal) + "." +
+        (preco > 0 ? "<br>Se aplicar esse desconto no preço atual de " + brl(preco) + ", ele cai para <strong>" + brl(comDescontoAtual) + "</strong>." : "");
+    }
+
+    // Ferramenta 3: parcelas sem juros a partir do preço de venda
+    var opcoes = [2, 3, 4, 6, 10, 12];
+    document.getElementById("parcelas").innerHTML = opcoes.map(function(n){
+      return "<div>" + n + "x de<strong>" + brl(preco > 0 ? preco / n : 0) + "</strong></div>";
+    }).join("");
+
+    // Ferramenta 4: custo por dia para o cliente
+    var dias = Math.max(1, Math.round(num("diasUso")) || 1);
+    var saidaDia = document.getElementById("saidaDia");
+    if (preco <= 0) {
+      saidaDia.innerHTML = "Digite o preço de venda lá em cima.";
+    } else {
+      saidaDia.innerHTML = "<div class=\"grande\">" + brl(preco / dias) + " por dia</div>" +
+        "São <strong>" + brl(preco / dias * 30) + " por mês</strong> para o cliente, num produto de " +
+        brl(preco) + " que dura " + dias.toLocaleString("pt-BR") + " dias.";
+    }
   }
 
   // Pesquisa de preço do concorrente: só monta o link de busca de cada site.
