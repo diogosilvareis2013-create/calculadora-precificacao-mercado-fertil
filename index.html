@@ -60,6 +60,12 @@
   .cta h2{font-size:1.22rem;margin-bottom:8px}
   .cta p{color:#e2f2e5;font-size:.95rem;max-width:480px;margin:0 auto 18px}
   .cta a{display:inline-block;background:#fff;color:var(--green);font-weight:800;text-decoration:none;padding:15px 26px;border-radius:999px;font-size:1rem}
+  .busca input{padding-left:14px;font-size:1.05rem;font-weight:600}
+  .sites{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .sites a{display:block;text-align:center;text-decoration:none;font-weight:800;font-size:.98rem;padding:15px 8px;border-radius:14px;border:2px solid var(--navy);color:var(--navy);background:#fbfdfc}
+  .sites a:active{background:#eef6f0}
+  .sites a.desativado{opacity:.45}
+  .busca .nota{font-size:.86rem;color:var(--muted);margin-top:12px}
   footer{text-align:center;color:var(--muted);font-size:.82rem;padding:0 20px 34px;max-width:600px;margin:0 auto}
   footer strong{color:var(--navy)}
 </style>
@@ -136,6 +142,22 @@
       <thead><tr><th>Item</th><th class="num">Valor</th><th class="num">Do preço</th></tr></thead>
       <tbody id="tabela"></tbody>
     </table>
+  </section>
+
+  <section class="card busca">
+    <p class="pergunta">Quanto o concorrente cobra?</p>
+    <p class="ajuda">Digite o nome do produto e toque em um site. A pesquisa abre em outra aba, para você comparar o preço e voltar para a conta aqui.</p>
+
+    <label for="produto">Nome do produto</label>
+    <input id="produto" type="text" placeholder="Ex.: fone de ouvido bluetooth" autocomplete="off">
+
+    <div class="sites">
+      <a id="buscaML" href="#" target="_blank" rel="noopener">Mercado Livre</a>
+      <a id="buscaShopee" href="#" target="_blank" rel="noopener">Shopee</a>
+      <a id="buscaAmazon" href="#" target="_blank" rel="noopener">Amazon</a>
+      <a id="buscaMagalu" href="#" target="_blank" rel="noopener">Magalu</a>
+    </div>
+    <p class="nota">A calculadora não coleta preços sozinha: ela só abre a pesquisa no site que você escolher. Confira preço, frete e reputação do vendedor lá, e traga o número para a conta acima.</p>
   </section>
 
   <section class="cta">
@@ -235,6 +257,30 @@
             "</td><td class=\"num\">" + pct(Math.abs(margemReal)) + "</td></tr>";
     document.getElementById("tabela").innerHTML = html;
   }
+
+  // Pesquisa de preço do concorrente: só monta o link de busca de cada site.
+  var produto = document.getElementById("produto");
+  var sites = [
+    ["buscaML", function(t){ return "https://lista.mercadolivre.com.br/" + encodeURIComponent(t.replace(/\s+/g, "-")); }],
+    ["buscaShopee", function(t){ return "https://shopee.com.br/search?keyword=" + encodeURIComponent(t); }],
+    ["buscaAmazon", function(t){ return "https://www.amazon.com.br/s?k=" + encodeURIComponent(t); }],
+    ["buscaMagalu", function(t){ return "https://www.magazineluiza.com.br/busca/" + encodeURIComponent(t) + "/"; }]
+  ];
+  function atualizarBusca(){
+    var termo = produto.value.trim();
+    sites.forEach(function(s){
+      var a = document.getElementById(s[0]);
+      a.href = termo ? s[1](termo) : "#";
+      a.className = termo ? "" : "desativado";
+    });
+  }
+  sites.forEach(function(s){
+    document.getElementById(s[0]).addEventListener("click", function(e){
+      if (!produto.value.trim()) { e.preventDefault(); produto.focus(); }
+    });
+  });
+  produto.addEventListener("input", atualizarBusca);
+  atualizarBusca();
 
   ids.forEach(function(id){ el[id].addEventListener("input", calcular); });
   calcular();
