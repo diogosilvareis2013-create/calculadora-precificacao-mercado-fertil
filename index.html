@@ -228,14 +228,6 @@
       <div class="parcelas" id="parcelas"></div>
       <p class="nota" style="font-size:.86rem;color:var(--muted);margin-top:12px">Confira no seu anúncio quantas parcelas sem juros a sua categoria e o seu plano liberam. Se houver custo de parcelamento para você, ele não está nesta conta.</p>
     </div>
-
-    <div class="ferramenta">
-      <h3>4. Quanto custa por dia para o cliente?</h3>
-      <p class="ajuda">Para mostrar valor, não só preço: divida o preço pelos dias que o produto dura.</p>
-      <label for="diasUso">Quantos dias o produto dura?</label>
-      <div class="campo"><span>dias</span><input id="diasUso" type="number" inputmode="numeric" min="1" step="1" value="30" style="padding-left:64px"></div>
-      <div class="saida" id="saidaDia"></div>
-    </div>
   </section>
 
   <section class="cta">
@@ -252,7 +244,7 @@
 
 <script>
 (function(){
-  var ids = ["preco","custo","peso","freteManual","tarifa","imposto","fixo","tacos","margem","meta","precoFinal","desconto","diasUso"];
+  var ids = ["preco","custo","peso","freteManual","tarifa","imposto","fixo","tacos","margem","meta","precoFinal","desconto"];
   var el = {};
   ids.forEach(function(id){ el[id] = document.getElementById(id); });
 
@@ -453,17 +445,6 @@
     document.getElementById("parcelas").innerHTML = opcoes.map(function(n){
       return "<div>" + n + "x de<strong>" + brl(preco > 0 ? preco / n : 0) + "</strong></div>";
     }).join("");
-
-    // Ferramenta 4: custo por dia para o cliente
-    var dias = Math.max(1, Math.round(num("diasUso")) || 1);
-    var saidaDia = document.getElementById("saidaDia");
-    if (preco <= 0) {
-      saidaDia.innerHTML = "Digite o preço de venda lá em cima.";
-    } else {
-      saidaDia.innerHTML = "<div class=\"grande\">" + brl(preco / dias) + " por dia</div>" +
-        "São <strong>" + brl(preco / dias * 30) + " por mês</strong> para o cliente, num produto de " +
-        brl(preco) + " que dura " + dias.toLocaleString("pt-BR") + " dias.";
-    }
   }
 
   // Pesquisa de preço do concorrente: só monta o link de busca de cada site.
